@@ -81,7 +81,7 @@ Al arrancar el contenedor `urbanmove-aws` (LocalStack), el script [`infrastructu
 
 ### 4.1. Flujo Asíncrono de Mantenimiento Preventivo y Correctivo
 
-[TRIPLE COMILLAS]mermaid
+```mermaid
 sequenceDiagram
 autonumber
 participant Prod as Telemetry (:8003) /<br/>Incidents (:8004)
@@ -99,7 +99,7 @@ participant AVA as Availability (:8002) &<br/>Inventory (:8001)
     MNT->>AVA: PATCH /vehicles/{id}/lock & /status (MAINTENANCE)
     MNT->>SNS: Publica MaintenanceOrderCreated
     MNT-->>LMD: HTTP 201 Created
-[TRIPLE COMILLAS]
+```
 
 ### 4.2. Flujo de Tolerancia a Fallos con Dead-Letter Queue (DLQ)
 
