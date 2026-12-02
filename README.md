@@ -3,7 +3,7 @@
 <img src="docs/diagrams/ulpgc.png" alt="Escudo ULPGC" width="180" />
 
 ### UNIVERSIDAD DE LAS PALMAS DE GRAN CANARIA
-**Grado en Ingeniería Informática — Asignatura: Arquitectura y Desarrollo en la Nube / Sistemas Distribuidos**  
+**Grado en Ingeniería Informática — Asignatura: Computación en la Nube**  
 *Curso Académico 2026/2027*
 
 ---
