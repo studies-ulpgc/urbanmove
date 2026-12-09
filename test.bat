@@ -3,7 +3,7 @@ set PYTHONPATH=%CD%
 
 echo Instalando dependencias base...
 if not exist .venv python -m venv .venv
-.venv\Scripts\python.exe -m pip install fastapi uvicorn sqlalchemy boto3 httpx pydantic ruff -q
+.venv\Scripts\python.exe -m pip install fastapi uvicorn sqlalchemy boto3 httpx pydantic ruff pyjwt -q
 
 .venv\Scripts\ruff.exe check --fix shared/ services/ lambdas/
 
