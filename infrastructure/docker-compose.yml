@@ -177,3 +177,45 @@ services:
     ports:
       - "3002:80"
     restart: on-failure
+
+  profiles-service:
+    build:
+      context: ..
+      dockerfile: services/profiles/Dockerfile
+    container_name: urbanmove-profiles
+    restart: on-failure
+    ports:
+      - "8008:8008"
+    environment:
+      - DATABASE_URL=postgresql://admin:adminpassword@postgres:5432/profiles_db
+      - AWS_ENDPOINT_URL=http://localstack:4566
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8008/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  identity-service:
+    build:
+      context: ..
+      dockerfile: services/identity/Dockerfile
+    container_name: urbanmove-identity
+    restart: on-failure
+    ports:
+      - "8009:8009"
+    environment:
+      - DATABASE_URL=postgresql://admin:adminpassword@postgres:5432/identity_db
+      - JWT_SECRET=dev-local-secret-change-me-0123456789abcdef
+      - ADMIN_EMAIL=admin@urbanmove.local
+      - ADMIN_PASSWORD=admin12345
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8009/health')" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
