@@ -2,12 +2,12 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
-COPY services/identity/requirements.txt .
+COPY services/reservations/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY shared /app/shared
-COPY services/identity /app
+COPY services/reservations /app
 
-EXPOSE 8009
+EXPOSE 8011
 
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8009"]
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8011"]
