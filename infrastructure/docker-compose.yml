@@ -219,3 +219,26 @@ services:
       interval: 10s
       timeout: 5s
       retries: 3
+
+  reservations-service:
+    build:
+      context: ..
+      dockerfile: services/reservations/Dockerfile
+    container_name: urbanmove-reservations
+    restart: on-failure
+    ports:
+      - "8011:8011"
+    environment:
+      - DATABASE_URL=postgresql://admin:adminpassword@postgres:5432/reservations_db
+      - AWS_ENDPOINT_URL=http://localstack:4566
+      - AVAILABILITY_URL=http://availability-service:8002
+      - JWT_SECRET=dev-local-secret-change-me-0123456789abcdef
+      - RESERVATION_TTL_MINUTES=20
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8011/health')" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3

@@ -85,3 +85,6 @@ jobs:
 
       - name: Build Identity Docker image
         run: docker build -f services/identity/Dockerfile -t urbanmove-identity:ci .
+
+      - name: Build Reservations Docker image
+        run: docker build -f services/reservations/Dockerfile -t urbanmove-reservations:ci .
