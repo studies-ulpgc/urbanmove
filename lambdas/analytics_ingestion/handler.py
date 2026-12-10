@@ -1,11 +1,12 @@
 import json
 import logging
 import os
-from datetime import datetime, timezone
+from datetime import datetime
 from functools import lru_cache
 from urllib.parse import quote
 
 import boto3
+from dateutil.tz import UTC
 
 from shared.lambda_utils import parse_sqs_record
 
@@ -37,7 +38,7 @@ def _failure_item(record: dict) -> dict:
 
 
 def _save_to_raw(record: dict, s3) -> None:
-    doc = _build_document(record, _safe_parse(record), datetime.now(timezone.utc))
+    doc = _build_document(record, _safe_parse(record), datetime.now(UTC))
     key = _build_key(doc)
     _put_json(s3, key, doc)
     _log_stored(key, doc)
@@ -56,7 +57,7 @@ def _as_dict(value) -> dict:
 
 def _event_time(data: dict, fallback: datetime) -> datetime:
     try:
-        return datetime.fromisoformat(data["timestamp"].replace("Z", "+00:00")).astimezone(timezone.utc)
+        return datetime.fromisoformat(data["timestamp"].replace("Z", "+00:00")).astimezone(UTC)
     except (KeyError, AttributeError, ValueError):
         return fallback
 

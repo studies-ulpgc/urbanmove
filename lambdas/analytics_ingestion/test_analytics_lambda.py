@@ -1,6 +1,6 @@
 import json
 import unittest
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from botocore.exceptions import ClientError
 from handler import (
@@ -193,7 +193,7 @@ class TestAnalyticsIngestionLambda(unittest.TestCase):
 
     def test_invalid_timestamp_falls_back_to_ingestion_date(self):
         event = build_event(timestamp="ayer por la tarde")
-        before = datetime.now(timezone.utc)
+        before = datetime.now(UTC)
 
         lambda_handler({"Records": [sqs_record(event)]}, client=self.s3)
 
@@ -252,17 +252,17 @@ class TestAnalyticsIngestionLambda(unittest.TestCase):
 
 
 class TestEventTime(unittest.TestCase):
-    FALLBACK = datetime(2030, 1, 1, tzinfo=timezone.utc)
+    FALLBACK = datetime(2030, 1, 1, tzinfo=UTC)
 
     def test_uses_event_timestamp(self):
         result = _event_time({"timestamp": "2026-11-22T10:15:30Z"}, self.FALLBACK)
 
-        self.assertEqual(result, datetime(2026, 11, 22, 10, 15, 30, tzinfo=timezone.utc))
+        self.assertEqual(result, datetime(2026, 11, 22, 10, 15, 30, tzinfo=UTC))
 
     def test_converts_offset_to_utc(self):
         result = _event_time({"timestamp": "2026-11-22T23:30:00-05:00"}, self.FALLBACK)
 
-        self.assertEqual(result, datetime(2026, 11, 23, 4, 30, tzinfo=timezone.utc))
+        self.assertEqual(result, datetime(2026, 11, 23, 4, 30, tzinfo=UTC))
 
     def test_falls_back_when_timestamp_is_missing_or_invalid(self):
         for data in ({}, {"timestamp": None}, {"timestamp": 123}, {"timestamp": "ayer"}):
@@ -271,8 +271,8 @@ class TestEventTime(unittest.TestCase):
 
 
 class TestBuildKey(unittest.TestCase):
-    DAY_1 = datetime(2026, 11, 22, 23, 59, tzinfo=timezone.utc)
-    DAY_2 = datetime(2026, 11, 25, 0, 1, tzinfo=timezone.utc)
+    DAY_1 = datetime(2026, 11, 22, 23, 59, tzinfo=UTC)
+    DAY_2 = datetime(2026, 11, 25, 0, 1, tzinfo=UTC)
 
     def test_key_does_not_depend_on_ingestion_time_when_event_has_timestamp(self):
         record = sqs_record(build_event())
