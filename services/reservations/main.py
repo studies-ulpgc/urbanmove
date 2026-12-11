@@ -3,7 +3,7 @@ import uuid
 from fastapi import Depends, Header, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from gateway import HttpAvailabilityGateway
-from schemas import ExpireResult, ReservationCreate, ReservationResponse
+from schemas import ExpireResult, ReservationCreate, ReservationResponse, ReservationUse
 from security import decode_token
 from service import ReservationService
 from sqlalchemy.orm import Session
@@ -39,7 +39,6 @@ def create_reservation(
     return service.create(db, payload, current_user, x_correlation_id or str(uuid.uuid4()))
 
 
-# POST /reservations/expire-overdue
 @app.post("/reservations/expire-overdue", response_model=ExpireResult)
 def expire_overdue(
         db: Session = Depends(get_db),
@@ -48,7 +47,16 @@ def expire_overdue(
 ):
     return ExpireResult(expired=service.expire_overdue(db, x_correlation_id or str(uuid.uuid4())))
 
-# GET /reservations/{reservation_id}
+
+@app.get("/reservations/active", response_model=ReservationResponse)
+def get_active_reservation(
+        db: Session = Depends(get_db),
+        service: ReservationService = Depends(get_service),
+        current_user: dict = Depends(get_current_user),
+):
+    return service.get_active(db, current_user)
+
+
 @app.get("/reservations/{reservation_id}", response_model=ReservationResponse)
 def get_reservation(
         reservation_id: str,
@@ -59,7 +67,6 @@ def get_reservation(
     return service.get(db, reservation_id, current_user)
 
 
-# POST /reservations/{reservation_id}/confirm
 @app.post("/reservations/{reservation_id}/confirm", response_model=ReservationResponse)
 def confirm_reservation(
         reservation_id: str,
@@ -71,7 +78,6 @@ def confirm_reservation(
     return service.confirm(db, reservation_id, current_user, x_correlation_id or str(uuid.uuid4()))
 
 
-# POST /reservations/{reservation_id}/cancel
 @app.post("/reservations/{reservation_id}/cancel", response_model=ReservationResponse)
 def cancel_reservation(
         reservation_id: str,
@@ -81,3 +87,15 @@ def cancel_reservation(
         x_correlation_id: str | None = Header(default=None),
 ):
     return service.cancel(db, reservation_id, current_user, x_correlation_id or str(uuid.uuid4()))
+
+
+@app.post("/reservations/{reservation_id}/use", response_model=ReservationResponse)
+def use_reservation(
+        reservation_id: str,
+        payload: ReservationUse,
+        db: Session = Depends(get_db),
+        service: ReservationService = Depends(get_service),
+        current_user: dict = Depends(get_current_user),
+        x_correlation_id: str | None = Header(default=None),
+):
+    return service.use(db, reservation_id, payload.vehicle_id, current_user, x_correlation_id or str(uuid.uuid4()))

@@ -181,6 +181,85 @@ class TestReservationService(unittest.TestCase):
         reservation = self.client.get(f"/reservations/{reservation_id}", headers=user).json()
         self.assertEqual(reservation["status"], "PENDING")
 
+    def confirmed_reservation(self, user: dict, vehicle_id: str) -> str:
+        reservation_id = self.reserve(user, vehicle_id).json()["reservation_id"]
+        self.client.post(f"/reservations/{reservation_id}/confirm", headers=user)
+        return reservation_id
+
+    def test_use_confirmed_reservation(self):
+        user = new_user()
+        vehicle_id = self.availability.add_vehicle()
+        reservation_id = self.confirmed_reservation(user, vehicle_id)
+        response = self.client.post(
+            f"/reservations/{reservation_id}/use", json={"vehicle_id": vehicle_id}, headers=user
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "USED")
+
+    def test_cannot_use_pending_reservation(self):
+        user = new_user()
+        vehicle_id = self.availability.add_vehicle()
+        reservation_id = self.reserve(user, vehicle_id).json()["reservation_id"]
+        response = self.client.post(
+            f"/reservations/{reservation_id}/use", json={"vehicle_id": vehicle_id}, headers=user
+        )
+        self.assertEqual(response.status_code, 409)
+
+    def test_cannot_use_reservation_for_other_vehicle(self):
+        user = new_user()
+        reservation_id = self.confirmed_reservation(user, self.availability.add_vehicle())
+        response = self.client.post(
+            f"/reservations/{reservation_id}/use", json={"vehicle_id": "veh-otro"}, headers=user
+        )
+        self.assertEqual(response.status_code, 409)
+
+    def test_confirm_gives_time_to_pick_up_and_then_expires(self):
+        user = new_user()
+        vehicle_id = self.availability.add_vehicle()
+        with patch("service.PICKUP_MINUTES", -1):
+            reservation_id = self.confirmed_reservation(user, vehicle_id)
+
+        self.client.post("/reservations/expire-overdue")
+        reservation = self.client.get(f"/reservations/{reservation_id}", headers=user).json()
+        self.assertEqual(reservation["status"], "EXPIRED")
+        self.assertNotIn(vehicle_id, self.availability.locked)
+
+    def test_cannot_use_overdue_confirmed_reservation(self):
+        user = new_user()
+        vehicle_id = self.availability.add_vehicle()
+        with patch("service.PICKUP_MINUTES", -1):
+            reservation_id = self.confirmed_reservation(user, vehicle_id)
+        response = self.client.post(
+            f"/reservations/{reservation_id}/use", json={"vehicle_id": vehicle_id}, headers=user
+        )
+        self.assertEqual(response.status_code, 409)
+
+    def test_get_active_reservation(self):
+        user = new_user()
+        self.assertEqual(self.client.get("/reservations/active", headers=user).status_code, 404)
+        reservation_id = self.reserve(user, self.availability.add_vehicle()).json()["reservation_id"]
+        response = self.client.get("/reservations/active", headers=user)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["reservation_id"], reservation_id)
+
+    def test_after_pickup_time_another_user_can_reserve_the_vehicle(self):
+        vehicle_id = self.availability.add_vehicle()
+        with patch("service.PICKUP_MINUTES", -1):
+            self.confirmed_reservation(new_user(), vehicle_id)
+
+        self.client.post("/reservations/expire-overdue")
+        self.assertEqual(self.reserve(new_user(), vehicle_id).status_code, 201)
+
+    def test_confirmed_reservation_stays_active_within_pickup_time(self):
+        user = new_user()
+        vehicle_id = self.availability.add_vehicle()
+        reservation_id = self.confirmed_reservation(user, vehicle_id)
+
+        self.client.post("/reservations/expire-overdue")
+        reservation = self.client.get(f"/reservations/{reservation_id}", headers=user).json()
+        self.assertEqual(reservation["status"], "CONFIRMED")
+        self.assertEqual(self.reserve(new_user(), vehicle_id).status_code, 409)
+
 
 if __name__ == "__main__":
     unittest.main()

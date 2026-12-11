@@ -14,6 +14,7 @@ from shared.events import EventPublisher
 logger = logging.getLogger("reservations")
 
 RESERVATION_TTL_MINUTES = int(os.getenv("RESERVATION_TTL_MINUTES", "10"))
+PICKUP_MINUTES = int(os.getenv("RESERVATION_PICKUP_MINUTES", "60"))
 
 
 class ReservationService:
@@ -37,12 +38,19 @@ class ReservationService:
     def get(self, db: Session, reservation_id: str, current_user: dict) -> Reservation:
         return self._get_owned(db, reservation_id, current_user)
 
+    def get_active(self, db: Session, current_user: dict) -> Reservation:
+        reservation = repository.find_active_by_user(db, current_user["sub"])
+        if not reservation:
+            raise HTTPException(status_code=404, detail="No active reservation")
+        return reservation
+
     def confirm(self, db: Session, reservation_id: str, current_user: dict, correlation_id: str) -> Reservation:
         reservation = self._get_owned(db, reservation_id, current_user)
         if reservation.status != ReservationStatus.PENDING.value:
             raise HTTPException(status_code=409, detail="Only pending reservations can be confirmed")
         if self._is_overdue(reservation):
             raise HTTPException(status_code=409, detail="Reservation has expired")
+        reservation.expires_at = datetime.now(UTC) + timedelta(minutes=PICKUP_MINUTES)
         repository.update_status(db, reservation, ReservationStatus.CONFIRMED.value)
         logger.info(f'"Confirmed reservation {reservation_id}", "correlation_id": "{correlation_id}"')
         return reservation
@@ -55,6 +63,20 @@ class ReservationService:
         repository.update_status(db, reservation, ReservationStatus.CANCELLED.value)
         self.publisher.publish("ReservationCancelled", self._to_event_payload(reservation), correlation_id)
         logger.info(f'"Cancelled reservation {reservation_id}", "correlation_id": "{correlation_id}"')
+        return reservation
+
+    def use(
+        self, db: Session, reservation_id: str, vehicle_id: str, current_user: dict, correlation_id: str
+    ) -> Reservation:
+        reservation = self._get_owned(db, reservation_id, current_user)
+        if reservation.status != ReservationStatus.CONFIRMED.value:
+            raise HTTPException(status_code=409, detail="Only confirmed reservations can start a ride")
+        if reservation.vehicle_id != vehicle_id:
+            raise HTTPException(status_code=409, detail="Reservation is for a different vehicle")
+        if self._is_overdue(reservation):
+            raise HTTPException(status_code=409, detail="Reservation has expired")
+        repository.update_status(db, reservation, ReservationStatus.USED.value)
+        logger.info(f'"Used reservation {reservation_id}", "correlation_id": "{correlation_id}"')
         return reservation
 
     def expire_overdue(self, db: Session, correlation_id: str) -> int:
