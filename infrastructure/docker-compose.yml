@@ -233,12 +233,38 @@ services:
       - AWS_ENDPOINT_URL=http://localstack:4566
       - AVAILABILITY_URL=http://availability-service:8002
       - JWT_SECRET=dev-local-secret-change-me-0123456789abcdef
-      - RESERVATION_TTL_MINUTES=20
+      - RESERVATION_TTL_MINUTES=10
+      - RESERVATION_PICKUP_MINUTES=60
     depends_on:
       postgres:
         condition: service_healthy
     healthcheck:
       test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8011/health')" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  rides-service:
+    build:
+      context: ..
+      dockerfile: services/rides/Dockerfile
+    container_name: urbanmove-rides
+    restart: on-failure
+    ports:
+      - "8012:8012"
+    environment:
+      - DATABASE_URL=postgresql://admin:adminpassword@postgres:5432/rides_db
+      - AWS_ENDPOINT_URL=http://localstack:4566
+      - AVAILABILITY_URL=http://availability-service:8002
+      - RESERVATIONS_URL=http://reservations-service:8011
+      - JWT_SECRET=dev-local-secret-change-me-0123456789abcdef
+      - RIDE_UNLOCK_FEE=1.0
+      - RIDE_PRICE_PER_MINUTE=0.15
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8012/health')" ]
       interval: 10s
       timeout: 5s
       retries: 3

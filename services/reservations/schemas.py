@@ -8,6 +8,10 @@ class ReservationCreate(BaseModel):
     vehicle_id: str = Field(min_length=1)
 
 
+class ReservationUse(BaseModel):
+    vehicle_id: str = Field(min_length=1)
+
+
 class ReservationResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

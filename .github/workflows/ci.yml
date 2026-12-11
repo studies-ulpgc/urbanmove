@@ -88,3 +88,6 @@ jobs:
 
       - name: Build Reservations Docker image
         run: docker build -f services/reservations/Dockerfile -t urbanmove-reservations:ci .
+
+      - name: Build Rides Docker image
+        run: docker build -f services/rides/Dockerfile -t urbanmove-rides:ci .
