@@ -268,3 +268,23 @@ services:
       interval: 10s
       timeout: 5s
       retries: 3
+
+  zones-service:
+    build:
+      context: ..
+      dockerfile: services/zones/Dockerfile
+    container_name: urbanmove-zones
+    restart: on-failure
+    ports:
+      - "8010:8010"
+    environment:
+      - DATABASE_URL=postgresql://admin:adminpassword@postgres:5432/zones_db
+      - JWT_SECRET=dev-local-secret-change-me-0123456789abcdef
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8010/health')" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
