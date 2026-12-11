@@ -33,15 +33,20 @@
 
     <section class="card">
       <h3>2. Registrar Adquisición (8007)</h3>
-      <form class="form" (ngSubmit)="createAcquisition()">
+      <form class="form" #acqForm="ngForm" (ngSubmit)="createAcquisition()">
         <select [(ngModel)]="acq.vehicle_type" name="type">
           <option value="SCOOTER">SCOOTER</option>
           <option value="BIKE">BIKE</option>
         </select>
         <input [(ngModel)]="acq.model" name="model" placeholder="Modelo (ej. Xiaomi Pro 2)" required />
-        <input [(ngModel)]="acq.zone_id" name="zone" placeholder="Zona (ej. ZONA-1)" required />
+        <select *ngIf="zones.length; else zoneText" [(ngModel)]="acq.zone_id" name="zone" required>
+          <option *ngFor="let z of zones" [value]="z.zone_id">{{ z.zone_id }} · {{ z.name }}</option>
+        </select>
+        <ng-template #zoneText>
+          <input [(ngModel)]="acq.zone_id" name="zone" placeholder="Zona (ej. ZONA-1)" pattern="ZONA-[1-9][0-9]*" required />
+        </ng-template>
         <input [(ngModel)]="acq.quantity" name="qty" type="number" min="1" required />
-        <button class="btn-blue" type="submit">Comprar lote</button>
+        <button class="btn-blue" type="submit" [disabled]="acqForm.invalid">Comprar lote</button>
       </form>
     </section>
 

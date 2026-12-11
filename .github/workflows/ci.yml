@@ -91,3 +91,6 @@ jobs:
 
       - name: Build Rides Docker image
         run: docker build -f services/rides/Dockerfile -t urbanmove-rides:ci .
+
+      - name: Build Zones Docker image
+        run: docker build -f services/zones/Dockerfile -t urbanmove-zones:ci .

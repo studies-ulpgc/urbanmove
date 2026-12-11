@@ -18,12 +18,14 @@ export class App implements OnInit {
     maintenance: 'http://localhost:8005',
     relocation: 'http://localhost:8006',
     acquisitions: 'http://localhost:8007',
+    zones: 'http://localhost:8010',
   };
 
   vehicles: any[] = [];
   incidents: any[] = [];
   orders: any[] = [];
   relocations: any[] = [];
+  zones: any[] = [];
 
   acq = { vehicle_type: 'SCOOTER', model: '', zone_id: 'ZONA-1', quantity: 1, unit_cost: 350 };
   mnt = { vehicle_id: '', order_type: 'RECHARGE', reason: '' };
@@ -37,6 +39,10 @@ export class App implements OnInit {
     this.http.get<any[]>(`${this.api.incidents}/incidents`).subscribe((d) => (this.incidents = d));
     this.http.get<any[]>(`${this.api.maintenance}/maintenance-orders`).subscribe((d) => (this.orders = d));
     this.http.get<any[]>(`${this.api.relocation}/relocation-orders`).subscribe((d) => (this.relocations = d));
+    this.http.get<any[]>(`${this.api.zones}/zones`).subscribe({
+      next: (d) => (this.zones = d),
+      error: () => (this.zones = []),
+    });
   }
 
   get openMaintenanceCount(): number {
