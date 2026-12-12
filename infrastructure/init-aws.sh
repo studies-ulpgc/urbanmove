@@ -77,3 +77,32 @@ awslocal lambda create-function \
 awslocal lambda create-event-source-mapping \
   --function-name analytics-ingestion-lambda \
   --event-source-arn "$DL_QUEUE_ARN"
+
+zip -rq /tmp/lambdas/reservation_expiration.zip shared/
+(cd lambdas/reservation_expiration && zip -rq /tmp/lambdas/reservation_expiration.zip handler.py)
+
+EXPIRATION_LAMBDA_ARN=$(awslocal lambda create-function \
+  --function-name reservation-expiration-lambda \
+  --runtime python3.11 \
+  --timeout 30 \
+  --handler handler.lambda_handler \
+  --zip-file fileb:///tmp/lambdas/reservation_expiration.zip \
+  --role arn:aws:iam::000000000000:role/lambda-role \
+  --environment "Variables={RESERVATIONS_URL=http://reservations-service:8011,RIDES_URL=http://rides-service:8012}" \
+  --query 'FunctionArn' --output text)
+
+EXPIRATION_RULE_ARN=$(awslocal events put-rule \
+  --name reservation-expiration-schedule \
+  --schedule-expression "rate(1 minute)" \
+  --query 'RuleArn' --output text)
+
+awslocal lambda add-permission \
+  --function-name reservation-expiration-lambda \
+  --statement-id reservation-expiration-schedule \
+  --action lambda:InvokeFunction \
+  --principal events.amazonaws.com \
+  --source-arn "$EXPIRATION_RULE_ARN"
+
+awslocal events put-targets \
+  --rule reservation-expiration-schedule \
+  --targets "Id=reservation-expiration-lambda,Arn=$EXPIRATION_LAMBDA_ARN"
