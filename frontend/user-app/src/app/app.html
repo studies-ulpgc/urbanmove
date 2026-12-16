@@ -1,0 +1,166 @@
+<div class="container">
+  <header class="header">
+    <div>
+      <h1>UrbanMove · Movilidad Urbana</h1>
+      <p>Reserva bicicletas y patinetes, inicia tus viajes y consulta tu actividad</p>
+    </div>
+    @if (me()) {
+      <div class="user">
+        <span>{{ profile()?.name ?? me().email }}</span>
+        <button class="btn-small" (click)="logout()">Salir</button>
+      </div>
+    }
+  </header>
+
+  @if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+  }
+  @if (info()) {
+    <div class="alert alert-info">{{ info() }}</div>
+  }
+
+  @if (!me()) {
+    <section class="card auth">
+      <div class="tabs">
+        <button [class.active]="authMode === 'login'" (click)="authMode = 'login'">Iniciar sesión</button>
+        <button [class.active]="authMode === 'register'" (click)="authMode = 'register'">Registrarse</button>
+      </div>
+
+      @if (authMode === 'login') {
+        <form class="form" #loginForm="ngForm" (ngSubmit)="doLogin()">
+          <input [(ngModel)]="login.email" name="email" type="email" placeholder="Email" required />
+          <input [(ngModel)]="login.password" name="password" type="password" placeholder="Contraseña" required />
+          <button class="btn-primary" type="submit" [disabled]="loginForm.invalid">Entrar</button>
+        </form>
+      } @else {
+        <form class="form" #registerForm="ngForm" (ngSubmit)="doRegister()">
+          <input [(ngModel)]="register.name" name="name" placeholder="Nombre y apellidos" minlength="3" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+( [A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)*" required />
+          <input [(ngModel)]="register.email" name="email" type="email" placeholder="Email" required />
+          <input [(ngModel)]="register.phone" name="phone" placeholder="Teléfono (ej. 612345678)" pattern="\+?[0-9]{9,15}" required />
+          <input [(ngModel)]="register.password" name="password" type="password" placeholder="Contraseña (mín. 8 caracteres)" minlength="8" required />
+          <select [(ngModel)]="register.preferred_vehicle_type" name="preferred">
+            <option value="">Vehículo preferido (opcional)</option>
+            <option value="SCOOTER">Patinete</option>
+            <option value="BIKE">Bicicleta</option>
+          </select>
+          <button class="btn-primary" type="submit" [disabled]="registerForm.invalid">Crear cuenta</button>
+        </form>
+      }
+    </section>
+  } @else {
+    <section class="kpis">
+      <div class="card">
+        <span class="kpi-label">Vehículos Disponibles</span>
+        <strong class="kpi-value">{{ vehicles().length }}</strong>
+      </div>
+      <div class="card">
+        <span class="kpi-label">Mi Reserva</span>
+        <strong class="kpi-value small">{{ reservation()?.status ?? 'Ninguna' }}</strong>
+      </div>
+      <div class="card">
+        <span class="kpi-label">Mi Viaje</span>
+        <strong class="kpi-value small">{{ ride() ? 'En curso' : 'Ninguno' }}</strong>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="card">
+        <h3>1. Vehículos Disponibles</h3>
+        <form class="form-inline" (ngSubmit)="loadVehicles()">
+          @if (zones().length) {
+            <select [(ngModel)]="filter.zone_id" name="zone">
+              <option value="">Todas las zonas</option>
+              @for (z of zones(); track z.zone_id) {
+                <option [value]="z.zone_id">{{ z.zone_id }} · {{ z.name }}</option>
+              }
+            </select>
+          } @else {
+            <input [(ngModel)]="filter.zone_id" name="zone" placeholder="Zona (ej. ZONA-1)" />
+          }
+          <select [(ngModel)]="filter.vehicle_type" name="type">
+            <option value="">Todos</option>
+            <option value="SCOOTER">Patinetes</option>
+            <option value="BIKE">Bicicletas</option>
+          </select>
+          <button class="btn-blue" type="submit">Buscar</button>
+        </form>
+        <div class="list">
+          @for (v of vehicles(); track v.vehicle_id) {
+            <div class="row">
+              <span><b>{{ v.vehicle_id }}</b> · {{ v.vehicle_type }} · {{ zoneName(v.zone_id) }}</span>
+              <div class="actions">
+                <button class="btn-small btn-amber" [disabled]="busy()" (click)="reserve(v.vehicle_id)">Reservar</button>
+                <button class="btn-small" [disabled]="busy()" (click)="rideNow(v.vehicle_id)">Viajar ya</button>
+              </div>
+            </div>
+          } @empty {
+            <p class="muted">No hay vehículos disponibles con estos filtros.</p>
+          }
+        </div>
+      </section>
+
+      <section class="card">
+        <h3>2. Mi Reserva</h3>
+        @if (reservation(); as r) {
+          <div class="row">
+            <span><b>{{ r.vehicle_id }}</b> · {{ zoneName(r.zone_id) }}</span>
+            <span class="badge">{{ r.status }}</span>
+          </div>
+          <p class="muted">
+            @if (r.status === 'PENDING') {
+              Confírmala antes de las <b>{{ time(r.expires_at) }}</b> o caducará.
+            } @else {
+              Inicia el viaje antes de las <b>{{ time(r.expires_at) }}</b>.
+            }
+          </p>
+          <div class="actions">
+            @if (r.status === 'PENDING') {
+              <button class="btn-blue" (click)="confirmReservation()">Confirmar</button>
+            } @else {
+              <button class="btn-primary" (click)="startFromReservation()">Iniciar viaje</button>
+            }
+            <button class="btn-red" (click)="cancelReservation()">Cancelar</button>
+          </div>
+        } @else {
+          <p class="muted">No tienes ninguna reserva activa. Elige un vehículo de la lista.</p>
+        }
+      </section>
+
+      <section class="card">
+        <h3>3. Mi Viaje</h3>
+        @if (ride(); as t) {
+          <div class="row">
+            <span><b>{{ t.vehicle_id }}</b> · desde {{ zoneName(t.origin_zone_id) }}</span>
+            <span class="badge">{{ t.status }}</span>
+          </div>
+          <p class="muted">Iniciado a las <b>{{ time(t.started_at) }}</b>. Tarifa: 1,00 € + 0,15 €/min.</p>
+          <form class="form-inline" (ngSubmit)="finishRide()">
+            @if (zones().length) {
+              <select [(ngModel)]="destination" name="destination">
+                @for (z of zones(); track z.zone_id) {
+                  <option [value]="z.zone_id">{{ z.zone_id }} · {{ z.name }}</option>
+                }
+              </select>
+            } @else {
+              <input [(ngModel)]="destination" name="destination" placeholder="Zona destino (ej. ZONA-1)" pattern="ZONA-[1-9][0-9]*" required />
+            }
+            <button class="btn-primary" type="submit">Finalizar</button>
+          </form>
+        } @else {
+          <p class="muted">No tienes ningún viaje en curso.</p>
+        }
+        @if (lastRide(); as last) {
+          <div class="summary">
+            Último viaje: <b>{{ last.duration_minutes }} min</b> · <b>{{ euros(last.cost) }}</b> ·
+            {{ zoneName(last.origin_zone_id) }} → {{ zoneName(last.destination_zone_id) }}
+          </div>
+        }
+      </section>
+
+      <section class="card">
+        <h3>4. Mi Historial</h3>
+        <p class="muted">Disponible cuando se integre <code>history-service</code>.</p>
+      </section>
+    </div>
+  }
+</div>
