@@ -171,14 +171,23 @@ flowchart TB
 | **`relocation-service`** | `8006` | `relocation_db` | `RelocationOrderCreated`, `RelocationOrderCompleted` | [Ver README](./services/relocation/README.md) |
 | **`acquisitions-service`** | `8007` | `acquisitions_db` | `VehiclePurchased` | [Ver README](./services/acquisitions/README.md) |
 
-### 4.2. Microservicios Pendientes de Integración (Otros Dominios)
+### 4.2. Microservicios Implementados (Dominio de Usuarios, Reservas y Viajes)
+
+| Servicio | Puerto | Base de Datos | Eventos que Publica | Documentación |
+| :--- | :---: | :--- | :--- | :---: |
+| **`profiles-service`** | `8008` | `profiles_db` | `UserRegistered` | [Ver README](./services/profiles/README.md) |
+| **`identity-service`** | `8009` | `identity_db` | *(Solo REST: autenticación y emisión de JWT)* | [Ver README](./services/identity/README.md) |
+| **`zones-service`** | `8010` | `zones_db` | *(Solo REST: catálogo de zonas)* | [Ver README](./services/zones/README.md) |
+| **`reservations-service`** | `8011` | `reservations_db` | `VehicleReserved`, `ReservationCancelled`, `ReservationExpired` | [Ver README](./services/reservations/README.md) |
+| **`rides-service`** | `8012` | `rides_db` | `RideStarted`, `RideFinished` | [Ver README](./services/rides/README.md) |
+
+### 4.3. Microservicios Pendientes de Integración (Otros Dominios)
 
 | Servicio | Dominio | Responsable | Estado |
 | :--- | :--- | :--- | :---: |
-| **`users-service` / `reservations-service` / `rides-service`** | Usuarios, Reservas y Viajes | Alicia María Rodríguez Trujillo | *En desarrollo* |
 | **`analytics-service`** | Analítica y Consulta de Data Marts | Kilian Santana Delgado | *En desarrollo* |
 
-### 4.3. Funciones Serverless (AWS Lambda)
+### 4.4. Funciones Serverless (AWS Lambda)
 
 | Función Lambda | Cola SQS Disparadora | DLQ Asociada | Acción que Ejecuta | Estado |
 | :--- | :--- | :--- | :--- | :---: |
@@ -186,9 +195,9 @@ flowchart TB
 | **`relocation-lambda`** | `relocation-queue` | `relocation-dlq` | Escucha `DemandHotspotDetected` y crea órdenes de traslado entre zonas en `relocation-service`. | ![Activa](https://img.shields.io/badge/Activa-100%25-brightgreen?style=flat-square) |
 | **`analytics-ingestion`** | `datalake-ingestion-queue` | `datalake-dlq` | Almacena todos los eventos de `urbanmove-events` en el bucket S3 `urbanmove-datalake`. | *En desarrollo* |
 | **`data-mart-builder`** | Trigger programado / S3 | — | Transforma datos crudos del Data Lake hacia los Data Marts analíticos. | *En desarrollo* |
-| **`reservation-expiration`** | Trigger programado | — | Libera reservas caducadas y notifica disponibilidad. | *En desarrollo* |
+| **`reservation-expiration-lambda`** | EventBridge `rate(1 minute)` | — | Llama a `expire-overdue` (Reservas) y `retry-releases` (Viajes): caduca las reservas vencidas y libera los vehículos pendientes. | ![Activa](https://img.shields.io/badge/Activa-100%25-brightgreen?style=flat-square) |
 
-### 4.4. Aplicaciones Frontend
+### 4.5. Aplicaciones Frontend
 
 | Aplicación | Tecnología | Puerto | Funcionalidad Principal | Estado |
 | :--- | :--- | :---: | :--- | :---: |
