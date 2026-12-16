@@ -48,6 +48,15 @@ def retry_releases(
     return RetryResult(released=service.retry_releases(db, x_correlation_id or str(uuid.uuid4())))
 
 
+@app.get("/rides/active", response_model=RideResponse)
+def get_active_ride(
+        db: Session = Depends(get_db),
+        service: RideService = Depends(get_service),
+        current_user: dict = Depends(get_current_user),
+):
+    return service.get_active(db, current_user)
+
+
 @app.get("/rides/{ride_id}", response_model=RideResponse)
 def get_ride(
         ride_id: str,

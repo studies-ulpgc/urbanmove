@@ -50,6 +50,12 @@ class RideService:
     def get(self, db: Session, ride_id: str, current_user: dict) -> Ride:
         return self._get_owned(db, ride_id, current_user)
 
+    def get_active(self, db: Session, current_user: dict) -> Ride:
+        ride = repository.find_in_progress_by_user(db, current_user["sub"])
+        if not ride:
+            raise HTTPException(status_code=404, detail="No active ride")
+        return ride
+
     def finish(self, db: Session, ride_id: str, data: RideFinish, current_user: dict, correlation_id: str) -> Ride:
         ride = self._get_owned(db, ride_id, current_user)
         if ride.status != RideStatus.IN_PROGRESS.value:

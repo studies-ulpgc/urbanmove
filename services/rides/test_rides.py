@@ -220,5 +220,19 @@ class TestRideService(unittest.TestCase):
         self.reservations.down = True
         self.assertEqual(self.start(new_user(), self.availability.add_vehicle()).status_code, 201)
 
+    def test_get_active_ride(self):
+        user = new_user()
+        self.assertEqual(self.client.get("/rides/active", headers=user).status_code, 404)
+        ride_id = self.start(user, self.availability.add_vehicle("ZONA-2")).json()["ride_id"]
+        response = self.client.get("/rides/active", headers=user)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["ride_id"], ride_id)
+
+    def test_finished_ride_is_no_longer_active(self):
+        user = new_user()
+        ride_id = self.start(user, self.availability.add_vehicle("ZONA-2")).json()["ride_id"]
+        self.finish(user, ride_id)
+        self.assertEqual(self.client.get("/rides/active", headers=user).status_code, 404)
+
 if __name__ == "__main__":
     unittest.main()
