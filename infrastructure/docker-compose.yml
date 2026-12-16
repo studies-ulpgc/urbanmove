@@ -178,6 +178,13 @@ services:
       - "3002:80"
     restart: on-failure
 
+  user-app:
+    build: ../frontend/user-app
+    container_name: urbanmove-user-app
+    ports:
+      - "3001:80"
+    restart: on-failure
+
   profiles-service:
     build:
       context: ..

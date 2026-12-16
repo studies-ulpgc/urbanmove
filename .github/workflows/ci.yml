@@ -94,3 +94,6 @@ jobs:
 
       - name: Build Zones Docker image
         run: docker build -f services/zones/Dockerfile -t urbanmove-zones:ci .
+
+      - name: Build User App Docker image
+        run: docker build -t urbanmove-user-app:ci frontend/user-app
